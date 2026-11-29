@@ -26,6 +26,9 @@
     --danger: #d6313d;
     --danger-soft: #fdeaec;
     --income: #2563eb;
+    --deli: #1fa59f;          /* 배달: mint, matching the delivery icon */
+    --deli-soft: #ddf3f2;
+    --deli-ink: #ffffff;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
@@ -43,6 +46,9 @@
       --danger: #ff6b78;
       --danger-soft: #3a2226;
       --income: #6ea8ff;
+      --deli: #3cc9c2;
+      --deli-soft: #1d3837;
+      --deli-ink: #10201f;
       color-scheme: dark;
     }
   }
@@ -127,6 +133,10 @@
   .emark { flex: none; font-size: 13px; font-size: min(13px, 25cqw); line-height: 1; }
   .pcount { flex: none; font-size: 9px; font-size: min(9px, 17cqw); font-weight: 700; line-height: 1; margin: 0 1px 0 -1px; color: var(--accent); font-variant-numeric: tabular-nums; }
   .day.selected .pcount { color: var(--accent-ink); }
+  /* ENG and 배달 icons in the calendar, next to the food count */
+  .marks { width: 100%; overflow: hidden; }
+  .imark { flex: none; width: 14px; width: min(14px, 26cqw); height: auto; aspect-ratio: 1; display: block; }
+  .tog-ic { width: 20px; height: 20px; display: block; }
 
   /* day panel */
   .panel { margin-top: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
@@ -244,15 +254,42 @@
   .bank-form-btns { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
   .bank-form-btns .btn { padding: 12px; }
   .bank-form-btns .btn.ghost { font-size: 15px; }
+
+  /* 배달 (delivery) view in 가계부 */
+  .subtabs .sub-ic { width: 16px; height: 16px; display: inline-block; vertical-align: -3px; margin-right: 4px; border-radius: 4px; }
+  .subtabs button.deli-tab.on { background: var(--deli-soft); border-color: var(--deli); color: var(--deli); }
+  .deli-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .deli-head img { width: 36px; height: 36px; border-radius: 9px; }
+  .deli-head h3 { margin: 0; }
+  .btn.deli-btn { background: var(--deli); color: var(--deli-ink); }
+  .cat-chip.deli-chip { background: var(--deli-soft); border-color: transparent; color: var(--ink); }
+  .cat-chip.deli-chip:active { border-color: var(--deli); }
+  #ledgerDeli .yc-col.on .yc-lab { color: var(--deli); }
+  #ledgerDeli .stat-row .day-track { background: var(--deli-soft); }
+  #ledgerDeli .stat-row .day-bar { background: var(--deli); }
+  #ledgerDeli .today-btn { background: var(--deli-soft); color: var(--deli); }
+  .deli-del { background: transparent; border: 0; color: var(--muted); width: 30px; height: 30px; border-radius: 50%; font-size: 18px; line-height: 1; padding: 0; }
+  .deli-del.confirm { width: auto; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--danger); background: var(--danger-soft); }
+  .deli-row { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .spend-list li:last-child .deli-row { border-bottom: 0; }
+  .deli-row .spend-meta { grid-column: 1; }
+  .deli-row .spend-amt { grid-column: 2; grid-row: 1 / span 2; }
+  .deli-row .deli-del { grid-column: 3; grid-row: 1 / span 2; }
   .lc-sum { margin: 0 0 10px; text-align: center; }
   #lcGrid .day { aspect-ratio: 1 / 1.1; gap: 2px; }
   .day .won { font-size: 10.5px; font-weight: 700; color: var(--accent); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .yc { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; height: 150px; }
   .yc-col { display: flex; flex-direction: column; gap: 6px; padding: 0; background: transparent; border: 0; min-width: 0; }
-  .yc-track { position: relative; flex: 1; }
-  .yc-bar { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 4px 4px 2px 2px; background: var(--accent); opacity: .35; }
+  /* one or two bars per month: pink = 가계부, mint = 배달 */
+  .yc-track { flex: 1; min-height: 0; display: flex; align-items: flex-end; justify-content: center; gap: 2px; }
+  .yc-bar { flex: 1; max-width: 18px; height: 3px; border-radius: 4px 4px 2px 2px; background: var(--accent); opacity: .35; }
+  .yc-bar.deli { background: var(--deli); }
   .yc-col.on .yc-bar { opacity: 1; }
-  .yc-col.zero .yc-bar { height: 3px; opacity: .25; }
+  .yc-bar.zero { opacity: .2; }
+  .yc-cap .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: 1px; background: var(--accent); }
+  .yc-cap .dot.deli { background: var(--deli); }
+  .yc-cap { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; }
+  .yc-cap span { white-space: nowrap; }
   .yc-lab { font-size: 11px; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
   .yc-col.on .yc-lab { color: var(--accent); font-weight: 700; }
   .yc-cap { margin: 0 0 12px; text-align: center; font-size: 15px; }
@@ -468,6 +505,7 @@
           </div>
         </div>
         <label class="poop"><input type="checkbox" id="exercise"><span id="exerciseLabel">운동 했어요 🏋️</span></label>
+        <label class="poop"><input type="checkbox" id="english"><span>영어 공부 했어요</span><img class="tog-ic" src="eng.png" alt=""></label>
       </div>
       <ul class="chips" id="foods"></ul>
       <p class="none" id="none">아직 기록이 없어요. 아래에 먹은 것을 적어 주세요.</p>
@@ -537,7 +575,7 @@
     </section>
 
     <section id="pane-ledger" hidden>
-      <div class="panel bank-mini-card">
+      <div class="panel bank-mini-card" id="bankMiniCard">
         <span class="bank-label">통장 잔액</span>
         <p class="bank-amt" id="bankMiniAmt" aria-live="polite">0원</p>
         <button class="btn bank-add bank-open" id="bankOpenBtn" type="button"><span class="won-ic" aria-hidden="true">₩</span>통장 확인</button>
@@ -547,6 +585,7 @@
         <button type="button" class="on" id="lvDay">일별</button>
         <button type="button" id="lvCal">달력</button>
         <button type="button" id="lvMonth">월별 리포트</button>
+        <button type="button" id="lvDeli" class="deli-tab"><img class="sub-ic" src="delivery.png" alt="">배달</button>
       </div>
 
       <div id="ledgerDay">
@@ -615,6 +654,45 @@
         <div class="panel" id="lmTopBox" hidden>
           <h3>가장 큰 지출</h3>
           <ul class="spend-list" id="lmTop"></ul>
+        </div>
+      </div>
+
+      <div id="ledgerDeli" hidden>
+        <div class="panel">
+          <div class="deli-head"><img src="delivery.png" alt=""><h3>배달 기록</h3></div>
+          <div class="ld-nav">
+            <button class="nav-btn" id="dvPrev" type="button" aria-label="전날">‹</button>
+            <h3 id="dvTitle"></h3>
+            <button class="today-btn" id="dvToday" type="button">오늘</button>
+            <button class="nav-btn" id="dvNext" type="button" aria-label="다음 날">›</button>
+          </div>
+          <form class="spend-form" id="deliForm" autocomplete="off">
+            <input class="field" id="deliMenu" type="text" maxlength="30" placeholder="무엇을 시켰나요? (예: 치킨, 마라탕)" aria-label="배달 메뉴">
+            <input class="field" id="deliAmount" type="text" inputmode="numeric" maxlength="14" placeholder="금액 (원)" aria-label="배달 금액">
+            <p class="sugg-label" id="deliRecentLabel" hidden>전에 시킨 메뉴 (누르면 채워져요)</p>
+            <div class="cats" id="deliRecent"></div>
+            <button class="btn wide deli-btn" type="submit">추가</button>
+          </form>
+        </div>
+        <div class="panel">
+          <div class="ld-nav">
+            <button class="nav-btn" id="dyPrev" type="button" aria-label="이전 해">‹</button>
+            <h3 id="dyTitle"></h3>
+            <button class="nav-btn" id="dyNext" type="button" aria-label="다음 해">›</button>
+          </div>
+          <p class="yc-cap" id="dyCaption"></p>
+          <div class="yc" id="dyBars"></div>
+        </div>
+        <div class="panel">
+          <div class="ld-nav">
+            <button class="nav-btn" id="dmPrev" type="button" aria-label="이전 달">‹</button>
+            <h3 id="dmTitle"></h3>
+            <button class="nav-btn" id="dmNext" type="button" aria-label="다음 달">›</button>
+          </div>
+          <p class="big-total" id="dmTotal"></p>
+          <p class="note" id="dmSub"></p>
+          <p class="note" id="dmCompare"></p>
+          <ul class="spend-list" id="dmList"></ul>
         </div>
       </div>
     </section>
@@ -895,12 +973,22 @@
   }
   $("#poopMinus").addEventListener("click", () => changePoops(-1));
   $("#poopPlus").addEventListener("click", () => changePoops(1));
-  // clear everything (foods, poop, exercise) for the selected day
+  // clear foods, poop, exercise and English for the selected day;
+  // 배달 orders on that day are money records and stay (they are removed in 가계부 → 배달)
   $("#clearBtn").addEventListener("click", () => {
-    deleteDoc(doc(db, "days", selected)).catch(() => toast("지우지 못했어요. 다시 시도해 주세요."));
+    const ref = doc(db, "days", selected);
+    const keepOrders = (days[selected]?.orders || []).length > 0;
+    const done = keepOrders
+      ? setDoc(ref, { foods: [], poops: 0, poop: false, exercise: false, english: false }, { merge: true })
+      : deleteDoc(ref);
+    done.catch(() => toast("지우지 못했어요. 다시 시도해 주세요."));
   });
   $("#exercise").addEventListener("change", (e) => {
     setDoc(doc(db, "days", selected), { exercise: e.target.checked }, { merge: true })
+      .catch(() => toast("저장하지 못했어요. 다시 시도해 주세요."));
+  });
+  $("#english").addEventListener("change", (e) => {
+    setDoc(doc(db, "days", selected), { english: e.target.checked }, { merge: true })
       .catch(() => toast("저장하지 못했어요. 다시 시도해 주세요."));
   });
 
@@ -928,6 +1016,14 @@
     const d = new Date(viewYear, viewMonth + delta, 1);
     viewYear = d.getFullYear(); viewMonth = d.getMonth();
     renderCalendar();
+  }
+
+  function iconMark(src) {
+    const img = document.createElement("img");
+    img.className = "imark";
+    img.src = src;
+    img.alt = "";
+    return img;
   }
 
   function renderCalendar() {
@@ -961,6 +1057,9 @@
         c.textContent = n;
         marks.append(c);
       }
+      const ordered = (info?.orders || []).length > 0;
+      if (info?.english) marks.append(iconMark("eng.png"));
+      if (ordered) marks.append(iconMark("delivery.png"));
       const slot = document.createElement("span");
       slot.className = "pslot";
       const poops = poopsOf(info);
@@ -968,13 +1067,7 @@
         const p = document.createElement("span");
         p.className = "pmark";
         p.textContent = "💩";
-        slot.append(p);
-        if (poops > 1) {
-          const x = document.createElement("span");
-          x.className = "pcount";
-          x.textContent = "×" + poops;
-          slot.append(x);
-        }
+        slot.append(p);   // just the icon; the exact count is in the day panel
       }
       if (info?.exercise) {
         const e = document.createElement("span");
@@ -987,6 +1080,8 @@
       if (n) parts.push(`음식 ${n}개`);
       if (poops) parts.push(poops > 1 ? `응가 ${poops}번` : "응가");
       if (info?.exercise) parts.push("운동");
+      if (info?.english) parts.push("영어 공부");
+      if (ordered) parts.push("배달");
       btn.setAttribute("aria-label", parts.join(", "));
       btn.addEventListener("click", () => { selected = key; render(); });
       grid.append(btn);
@@ -1005,7 +1100,8 @@
     $("#poopPlus").disabled = poops >= MAX_POOPS;
     $("#exercise").checked = !!info.exercise;
     $("#exerciseLabel").textContent = "운동 했어요 🏋️";
-    const hasData = (info.foods || []).length > 0 || poops > 0 || !!info.exercise;
+    $("#english").checked = !!info.english;
+    const hasData = (info.foods || []).length > 0 || poops > 0 || !!info.exercise || !!info.english;
     $("#clearBtn").disabled = !hasData;
 
     const list = $("#foods");
@@ -1863,32 +1959,197 @@
     }
   }
 
-  // twelve columns: spending for every month of the year being viewed
-  function renderYearChart() {
-    const [y, m0] = ledgerYM;
-    const totals = Array.from({ length: 12 }, (_, i) => sumOf(monthItems(y, i)));
-    const max = Math.max(...totals, 1);
-    $("#ycTitle").textContent = `${y}년 월별 지출`;
-    $("#ycCaption").textContent = `${m0 + 1}월 ${totals[m0] ? fmtWon(totals[m0]) : "지출 없음"}`;
-    $("#ycBars").replaceChildren(...totals.map((t, i) => {
+  // twelve months, one bar per series (pink 가계부, mint 배달), all on the same scale
+  function drawYearBars(box, m0, series, onPick) {
+    const max = Math.max(1, ...series.flatMap((s) => s.totals));
+    box.replaceChildren(...Array.from({ length: 12 }, (_, i) => {
       const col = document.createElement("button");
       col.type = "button";
-      col.className = "yc-col" + (i === m0 ? " on" : "") + (t ? "" : " zero");
-      col.setAttribute("aria-label", `${i + 1}월 ${t ? fmtWon(t) : "지출 없음"}`);
+      col.className = "yc-col" + (i === m0 ? " on" : "");
+      col.setAttribute("aria-label", `${i + 1}월 ` + series.map((s) => `${s.name} ${s.totals[i] ? fmtWon(s.totals[i]) : "없음"}`).join(", "));
       const track = document.createElement("span");
       track.className = "yc-track";
-      const bar = document.createElement("span");
-      bar.className = "yc-bar";
-      if (t) bar.style.height = Math.max(4, Math.round((t / max) * 100)) + "%";
-      track.append(bar);
+      series.forEach((s) => {
+        const t = s.totals[i];
+        const bar = document.createElement("span");
+        bar.className = "yc-bar" + (s.cls ? " " + s.cls : "") + (t ? "" : " zero");
+        if (t) bar.style.height = Math.max(4, Math.round((t / max) * 100)) + "%";
+        track.append(bar);
+      });
       const lab = document.createElement("span");
       lab.className = "yc-lab";
       lab.textContent = i + 1;
       col.append(track, lab);
-      col.addEventListener("click", () => { ledgerYM = [y, i]; renderLedger(); });
+      col.addEventListener("click", () => onPick(i));
       return col;
     }));
   }
+
+  // "● 11월 지출 123,000원   ● 11월 배달 58,000원"
+  function capPart(cls, text) {
+    const s = document.createElement("span");
+    const dot = document.createElement("i");
+    dot.className = "dot" + (cls ? " " + cls : "");
+    s.append(dot, text);
+    return s;
+  }
+
+  function renderYearChart() {
+    const [y, m0] = ledgerYM;
+    const spend = Array.from({ length: 12 }, (_, i) => sumOf(monthItems(y, i)));
+    const deli = Array.from({ length: 12 }, (_, i) => sumAmt(deliMonth(y, i)));
+    $("#ycTitle").textContent = `${y}년 월별 지출`;
+    $("#ycCaption").replaceChildren(
+      capPart("", `${m0 + 1}월 지출 ${spend[m0] ? fmtWon(spend[m0]) : "없음"}`),
+      capPart("deli", `${m0 + 1}월 배달 ${deli[m0] ? fmtWon(deli[m0]) : "없음"}`)
+    );
+    drawYearBars($("#ycBars"), m0, [
+      { name: "지출", totals: spend, cls: "" },
+      { name: "배달", totals: deli, cls: "deli" },
+    ], (i) => { ledgerYM = [y, i]; renderLedger(); });
+  }
+
+  /* ---------- 배달 (delivery orders) ---------- */
+  // saved on the day itself: days/{date}.orders = [{ menu, amount, at, r }]
+  // paid from different money, so never counted in 통장 잔액 or the 가계부 totals
+  let deliDate = todayKey;
+  let deliYM = [now.getFullYear(), now.getMonth()];
+  let deliConfirm = null;   // the order waiting for a second tap to delete
+  let deliConfirmTimer;
+  const sumAmt = (list) => list.reduce((t, o) => t + (Number(o.amount) || 0), 0);
+  function allOrders() {
+    const out = [];
+    for (const [date, info] of Object.entries(days)) {
+      for (const o of info.orders || []) out.push({ ...o, date, raw: o });
+    }
+    return out;
+  }
+  const deliMonth = (y, m0) => allOrders().filter((o) => o.date.startsWith(`${y}-${pad(m0 + 1)}-`));
+
+  $("#deliAmount").addEventListener("input", (e) => {
+    const digits = e.target.value.replace(/\D/g, "").slice(0, 10);
+    e.target.value = digits ? Number(digits).toLocaleString("ko-KR") : "";
+  });
+  $("#deliForm").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const menu = $("#deliMenu").value.replace(/\s+/g, " ").trim().slice(0, 30);
+    const amount = Number($("#deliAmount").value.replace(/\D/g, ""));
+    if (!menu) { toast("무엇을 시켰는지 적어 주세요."); $("#deliMenu").focus(); return; }
+    if (!amount) { toast("금액을 적어 주세요."); $("#deliAmount").focus(); return; }
+    const entry = { menu, amount, at: Date.now(), r: Math.random().toString(36).slice(2, 8) };
+    setDoc(doc(db, "days", deliDate), { orders: arrayUnion(entry) }, { merge: true })
+      .catch(() => toast("저장하지 못했어요. 다시 시도해 주세요."));
+    const [y, m] = deliDate.split("-").map(Number);
+    deliYM = [y, m - 1];
+    $("#deliMenu").value = "";
+    $("#deliAmount").value = "";
+    toast(`${menu} ${fmtWon(amount)} 추가했어요.`);
+  });
+
+  function deleteOrder(o) {
+    clearTimeout(deliConfirmTimer);
+    if (deliConfirm !== o.raw) {
+      deliConfirm = o.raw;
+      renderDeli();
+      deliConfirmTimer = setTimeout(() => { deliConfirm = null; renderDeli(); }, 4000);
+      return;
+    }
+    deliConfirm = null;
+    updateDoc(doc(db, "days", o.date), { orders: arrayRemove(o.raw) })
+      .catch(() => toast("삭제하지 못했어요. 다시 시도해 주세요."));
+  }
+
+  function renderDeli() {
+    // the add form and its date
+    const [y, m, d] = deliDate.split("-").map(Number);
+    $("#dvTitle").textContent = `${m}월 ${d}일 ${WEEKDAYS[new Date(y, m - 1, d).getDay()]}요일` + (deliDate === todayKey ? " · 오늘" : "");
+
+    const orders = allOrders();
+    // recent menus, newest first, tap to fill in the menu and last price
+    const recent = [];
+    [...orders].sort((a, b) => b.date.localeCompare(a.date) || (b.at || 0) - (a.at || 0)).forEach((o) => {
+      if (!recent.some((r) => r.menu === o.menu)) recent.push(o);
+    });
+    $("#deliRecentLabel").hidden = recent.length === 0;
+    $("#deliRecent").replaceChildren(...recent.slice(0, 8).map((o) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "cat-chip deli-chip";
+      b.textContent = o.menu;
+      b.addEventListener("click", () => {
+        $("#deliMenu").value = o.menu;
+        $("#deliAmount").value = Number(o.amount).toLocaleString("ko-KR");
+      });
+      return b;
+    }));
+
+    // yearly graph in mint
+    const [yy, m0] = deliYM;
+    const totals = Array.from({ length: 12 }, (_, i) => sumAmt(deliMonth(yy, i)));
+    $("#dyTitle").textContent = `${yy}년 월별 배달`;
+    $("#dyCaption").replaceChildren(capPart("deli", `${m0 + 1}월 배달 ${totals[m0] ? fmtWon(totals[m0]) : "없음"}`));
+    drawYearBars($("#dyBars"), m0, [{ name: "배달", totals, cls: "deli" }], (i) => { deliYM = [yy, i]; renderDeli(); });
+
+    // the chosen month: total, count, favourite menu, and every order
+    $("#dmTitle").textContent = `${yy}년 ${m0 + 1}월 배달`;
+    const list = deliMonth(yy, m0).sort((a, b) => b.date.localeCompare(a.date) || (b.at || 0) - (a.at || 0));
+    const total = sumAmt(list);
+    if (!list.length) {
+      $("#dmTotal").textContent = "배달 기록이 없어요";
+      $("#dmSub").textContent = "";
+      $("#dmCompare").textContent = "";
+    } else {
+      $("#dmTotal").textContent = fmtWon(total);
+      const byMenu = new Map();
+      list.forEach((o) => byMenu.set(o.menu, (byMenu.get(o.menu) || 0) + 1));
+      const [favName, favN] = [...byMenu.entries()].sort((a, b) => b[1] - a[1])[0];
+      $("#dmSub").textContent = `${list.length}번 시켰어요 · 한 번에 평균 ${fmtWon(Math.round(total / list.length))}`
+        + (favN > 1 ? ` · 가장 많이 시킨 메뉴: ${favName} (${favN}번)` : "");
+      const prev = new Date(yy, m0 - 1, 1);
+      const prevTotal = sumAmt(deliMonth(prev.getFullYear(), prev.getMonth()));
+      $("#dmCompare").textContent = !prevTotal ? ""
+        : total > prevTotal ? `지난달보다 ${fmtWon(total - prevTotal)} 더 썼어요.`
+        : total < prevTotal ? `지난달보다 ${fmtWon(prevTotal - total)} 덜 썼어요.`
+        : "지난달과 같이 썼어요.";
+    }
+    $("#dmList").replaceChildren(...list.map((o) => {
+      const li = document.createElement("li");
+      const row = document.createElement("div");
+      row.className = "deli-row";
+      const name = document.createElement("span");
+      name.className = "spend-name";
+      name.textContent = o.menu;
+      const meta = document.createElement("span");
+      meta.className = "spend-meta";
+      meta.textContent = dayLabel(o.date);
+      const amt = document.createElement("span");
+      amt.className = "spend-amt";
+      amt.textContent = fmtWon(Number(o.amount) || 0);
+      const del = document.createElement("button");
+      del.type = "button";
+      const confirming = deliConfirm === o.raw;
+      del.className = "deli-del" + (confirming ? " confirm" : "");
+      del.textContent = confirming ? "삭제" : "×";
+      del.setAttribute("aria-label", confirming ? `${o.menu} 정말 삭제` : `${o.menu} ${fmtWon(Number(o.amount) || 0)} 삭제`);
+      del.addEventListener("click", () => deleteOrder(o));
+      row.append(name, meta, amt, del);
+      li.append(row);
+      return li;
+    }));
+  }
+
+  $("#dvPrev").addEventListener("click", () => { deliDate = addDays(deliDate, -1); renderDeli(); });
+  $("#dvNext").addEventListener("click", () => { deliDate = addDays(deliDate, 1); renderDeli(); });
+  $("#dvToday").addEventListener("click", () => { deliDate = todayKey; renderDeli(); });
+  const shiftDeli = (delta) => {
+    const dt = new Date(deliYM[0], deliYM[1] + delta, 1);
+    deliYM = [dt.getFullYear(), dt.getMonth()];
+    renderDeli();
+  };
+  $("#dyPrev").addEventListener("click", () => shiftDeli(-12));
+  $("#dyNext").addEventListener("click", () => shiftDeli(12));
+  $("#dmPrev").addEventListener("click", () => shiftDeli(-1));
+  $("#dmNext").addEventListener("click", () => shiftDeli(1));
 
   function renderLedgerMonth() {
     const [y, m0] = ledgerYM;
@@ -2086,17 +2347,23 @@
 
   function renderLedger() {
     renderBankMini();
+    // 배달 is paid from other money, so the bank balance is not shown there
+    $("#bankMiniCard").hidden = ledgerView === "deli";
     $("#ledgerDay").hidden = ledgerView !== "day";
     $("#ledgerCal").hidden = ledgerView !== "cal";
     $("#ledgerMonth").hidden = ledgerView !== "month";
+    $("#ledgerDeli").hidden = ledgerView !== "deli";
     $("#lvDay").classList.toggle("on", ledgerView === "day");
     $("#lvCal").classList.toggle("on", ledgerView === "cal");
     $("#lvMonth").classList.toggle("on", ledgerView === "month");
+    $("#lvDeli").classList.toggle("on", ledgerView === "deli");
     renderCats();
     if (ledgerView === "day") renderLedgerDay();
     else if (ledgerView === "cal") renderLedgerCal();
+    else if (ledgerView === "deli") renderDeli();
     else renderLedgerMonth();
   }
+  $("#lvDeli").addEventListener("click", () => { ledgerView = "deli"; renderLedger(); });
   // opening the calendar or the report starts on the month of the day being viewed
   function openLedgerMonth(view) {
     const [y, m] = ledgerDate.split("-").map(Number);
