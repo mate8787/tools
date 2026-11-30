@@ -404,9 +404,23 @@
   }
 
   /* tabs */
-  .tabs { display: flex; gap: 6px; margin-bottom: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
-  .tab { flex: 1; background: transparent; border: 0; border-radius: 9px; padding: 9px 0; font-size: 15px; font-weight: 600; color: var(--muted); }
-  .tab.on { background: var(--accent); color: var(--accent-ink); }
+  /* main menu: fixed bar at the bottom of the screen */
+  .tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    background: var(--surface); border-top: 1px solid var(--line);
+    padding: 6px max(8px, calc((100% - 480px) / 2)) max(8px, env(safe-area-inset-bottom));
+  }
+  .tab {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    background: transparent; border: 0; border-radius: 10px; padding: 6px 0 3px;
+    font-size: 11px; font-weight: 600; color: var(--muted);
+  }
+  .tab svg { width: 26px; height: 26px; }
+  .tab svg .f { fill: none; transition: fill-opacity .15s; }
+  .tab.on { color: var(--accent); }
+  .tab.on svg .f { fill: currentColor; fill-opacity: .18; }
+  #view-main.has-bar { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 
   /* analysis */
   #pane-stats .panel { margin-top: 12px; }
@@ -426,7 +440,7 @@
   .fine { margin: 12px 4px 0; color: var(--muted); font-size: 12.5px; }
 
   #toast {
-    position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    position: fixed; left: 50%; bottom: calc(max(20px, env(safe-area-inset-bottom)) + 56px); transform: translateX(-50%);
     background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px;
     max-width: calc(100vw - 32px); z-index: 10;
   }
@@ -457,7 +471,7 @@
     <button class="btn" id="deniedLogout" type="button">로그아웃</button>
   </section>
 
-  <section id="view-main" hidden>
+  <section id="view-main" class="has-bar" hidden>
     <header class="top">
       <div class="brand">
         <img class="avatar" src="avatar.jpg" alt="" width="44" height="44">
@@ -473,10 +487,14 @@
     </header>
 
     <nav class="tabs" aria-label="화면 선택">
-      <button class="tab on" id="tabCal" type="button">달력</button>
-      <button class="tab" id="tabStats" type="button">분석</button>
-      <button class="tab" id="tabFoods" type="button">음식</button>
-      <button class="tab" id="tabLedger" type="button">가계부</button>
+      <button class="tab on" id="tabCal" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="f" x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8.5 3v3.5M15.5 3v3.5"/><circle cx="8.5" cy="14.5" r=".6"/><circle cx="12" cy="14.5" r=".6"/><circle cx="15.5" cy="14.5" r=".6"/></svg>달력</button>
+      <button class="tab" id="tabStats" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="f" x="4" y="12" width="4" height="8" rx="1.5"/><rect class="f" x="10" y="4" width="4" height="16" rx="1.5"/><rect class="f" x="16" y="8.5" width="4" height="11.5" rx="1.5"/></svg>분석</button>
+      <button class="tab" id="tabFoods" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M3.5 11h17c0 4.7-3.8 8.5-8.5 8.5S3.5 15.7 3.5 11Z"/><path d="M8.5 21h7M9 11l8-6.5M12.5 11l8-6.5"/></svg>음식</button>
+      <button class="tab" id="tabLedger" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 7.5V6a2 2 0 0 0-2-2H6a2.5 2.5 0 0 0-2.5 2.5"/><rect class="f" x="3.5" y="6.5" width="17" height="13.5" rx="3.5"/><path d="M20.5 12.5h-3.5a2 2 0 0 0 0 4h3.5"/><circle cx="17.2" cy="14.5" r=".6"/></svg>가계부</button>
     </nav>
 
     <div id="pane-cal">
@@ -1170,6 +1188,7 @@
     $("#pane-bank").hidden = t !== "bank";
     $("#pane-msgs").hidden = t !== "msgs";
     document.querySelector(".tabs").hidden = t === "msgs" || t === "bank";
+    $("#view-main").classList.toggle("has-bar", !(t === "msgs" || t === "bank"));
     $("#tabCal").classList.toggle("on", t === "cal");
     $("#tabStats").classList.toggle("on", t === "stats");
     $("#tabFoods").classList.toggle("on", t === "foods");
