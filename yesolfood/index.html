@@ -409,18 +409,18 @@
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
     display: grid; grid-template-columns: repeat(4, 1fr);
     background: var(--surface); border-top: 1px solid var(--line);
-    padding: 6px max(8px, calc((100% - 480px) / 2)) max(8px, env(safe-area-inset-bottom));
+    padding: 3px max(8px, calc((100% - 480px) / 2)) max(4px, env(safe-area-inset-bottom));
   }
   .tab {
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
-    background: transparent; border: 0; border-radius: 10px; padding: 6px 0 3px;
-    font-size: 11px; font-weight: 600; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    background: transparent; border: 0; border-radius: 10px; padding: 4px 0 2px;
+    font-size: 10px; font-weight: 600; color: var(--muted);
   }
-  .tab svg { width: 26px; height: 26px; }
+  .tab svg { width: 22px; height: 22px; }
   .tab svg .f { fill: none; transition: fill-opacity .15s; }
   .tab.on { color: var(--accent); }
   .tab.on svg .f { fill: currentColor; fill-opacity: .18; }
-  #view-main.has-bar { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  #view-main.has-bar { padding-bottom: calc(50px + env(safe-area-inset-bottom)); }
 
   /* analysis */
   #pane-stats .panel { margin-top: 12px; }
@@ -440,7 +440,7 @@
   .fine { margin: 12px 4px 0; color: var(--muted); font-size: 12.5px; }
 
   #toast {
-    position: fixed; left: 50%; bottom: calc(max(20px, env(safe-area-inset-bottom)) + 56px); transform: translateX(-50%);
+    position: fixed; left: 50%; bottom: calc(max(20px, env(safe-area-inset-bottom)) + 44px); transform: translateX(-50%);
     background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px;
     max-width: calc(100vw - 32px); z-index: 10;
   }
