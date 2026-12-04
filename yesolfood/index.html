@@ -278,6 +278,7 @@
   .lc-sum { margin: 0 0 10px; text-align: center; }
   #lcGrid .day { aspect-ratio: 1 / 1.1; gap: 2px; }
   .day .won { font-size: 10.5px; font-weight: 700; color: var(--accent); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .day .won.deli { color: var(--deli); }
   .yc { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; height: 150px; }
   .yc-col { display: flex; flex-direction: column; gap: 6px; padding: 0; background: transparent; border: 0; min-width: 0; }
   /* one or two bars per month: pink = 가계부, mint = 배달 */
@@ -1948,6 +1949,8 @@
     $("#lcSum").textContent = items.length ? `이 달 합계 ${fmtWon(sumOf(items))}` : "이 달에는 아직 지출이 없어요.";
     const perDay = new Map();
     items.forEach((e) => perDay.set(e.date, (perDay.get(e.date) || 0) + e.amount));
+    const deliPerDay = new Map();
+    deliMonth(y, m0).forEach((o) => deliPerDay.set(o.date, (deliPerDay.get(o.date) || 0) + (Number(o.amount) || 0)));
 
     const grid = $("#lcGrid");
     grid.replaceChildren();
@@ -1972,7 +1975,15 @@
       const spent = perDay.get(key);
       won.textContent = spent ? fmtCompact(spent) : "";
       btn.append(num, won);
-      btn.setAttribute("aria-label", spent ? `${m0 + 1}월 ${d}일, ${fmtWon(spent)}` : `${m0 + 1}월 ${d}일`);
+      const ordered = deliPerDay.get(key);
+      if (ordered) {
+        const deli = document.createElement("span");
+        deli.className = "won deli";
+        deli.textContent = fmtCompact(ordered);
+        // with no other spending that day, the mint number takes the first line
+        if (spent) btn.append(deli); else won.replaceWith(deli);
+      }
+      btn.setAttribute("aria-label", `${m0 + 1}월 ${d}일` + (spent ? `, ${fmtWon(spent)}` : "") + (ordered ? `, 배달 ${fmtWon(ordered)}` : ""));
       btn.addEventListener("click", () => { ledgerDate = key; ledgerView = "day"; renderLedger(); });
       grid.append(btn);
     }
