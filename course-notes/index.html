@@ -283,16 +283,20 @@ let voices = [];
 const partNames = [...new Set(chapters.map(ch => ch.part).filter(Boolean))];
 const partLabel = ch => ch.part ? `제${partNames.indexOf(ch.part) + 1}편 ${ch.part}` : '';
 // A section quiz (단원 종합 평가) sits after its section's chapters and takes no chapter number.
+// A test quiz (test: true) is a section quiz from a sample exam, listed under "Test Quizzes".
 const isSectionQuiz = ch => ch?.type === 'sectionQuiz';
 const chapterNum = i => chapters.slice(0, i + 1).filter(c => !isSectionQuiz(c)).length;
 
 function renderList() {
   $('chapterList').innerHTML = '';
   chapters.forEach((ch, i) => {
-    if (ch.part && ch.part !== chapters[i - 1]?.part) {
+    // Test quizzes (sample exams) have no part; they share one "Test Quizzes" header at the end.
+    const header = ch.test ? (!chapters[i - 1]?.test && 'Test Quizzes')
+                           : ch.part && ch.part !== chapters[i - 1]?.part && partLabel(ch);
+    if (header) {
       const p = document.createElement('div');
       p.className = 'part';
-      p.textContent = partLabel(ch);
+      p.textContent = header;
       $('chapterList').append(p);
     }
     const b = document.createElement('button');
@@ -366,7 +370,8 @@ function renderChapter() {
   box.append(add(seg('h2', ch.title), '', 'title'));
   // A section quiz is introduced the same way in every mode: "섹션 1 퀴즈 내용 듣기."
   segments[0].intro = Object.fromEntries(Object.entries(say.intro).map(([m, words]) => [m,
-    isSectionQuiz(ch) ? `${say.section(partNames.indexOf(ch.part) + 1)}.`
+    ch.test ? `${ch.title}.`
+    : isSectionQuiz(ch) ? `${say.section(partNames.indexOf(ch.part) + 1)}.`
                       : `${say.chapter(chapterNum(current))} ${ch.title}, ${words}.`]));
 
   // Quiz questions with clickable choices (pick one, or "정답 보기", to see the answer).
@@ -422,7 +427,7 @@ function renderChapter() {
   if (isSectionQuiz(ch)) {
     const sub = document.createElement('div');
     sub.className = 'squiz-sub';
-    sub.textContent = `${say.sectionSub} · ${ch.quiz?.length || 0}문제`;
+    sub.textContent = `${ch.source || say.sectionSub} · ${ch.quiz?.length || 0}문제`;
     box.append(sub);
     renderQuiz(box, ch.quiz || [], 'squiz', false);
   }
