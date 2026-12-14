@@ -149,6 +149,8 @@
   .squiz-sub { font-size: 13px; color: var(--quiz); margin: -0.5rem 0 0.5rem; }
   .chapters button.squiz-item .num { color: var(--quiz); }
   button.ctl[hidden] { display: none; }
+  /* "Not from key": the test had no answer key, so this answer was worked out, not official */
+  .nokey-tag { font-size: 12px; font-weight: 600; color: #e8a33d; border: 1px solid #e8a33d88; border-radius: 4px; padding: 0 5px; margin-left: 6px; white-space: nowrap; }
   .img-tag { font-size: 12px; font-weight: 600; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; margin-left: 6px; white-space: nowrap; }
 
   /* General Quiz: every 탐구활동, section quiz and 주요 내용정리 (as fill-in blanks), shuffled */
@@ -303,6 +305,7 @@ function renderList() {
     b.innerHTML = `<span class="num">${isSectionQuiz(ch) ? '★' : chapterNum(i)}</span>`;
     if (isSectionQuiz(ch)) b.classList.add('squiz-item');
     b.append(ch.title);
+    if (ch.noKey) b.append(noKeyTag('No key'));
     b.onclick = () => { closeMenu(); selectChapter(i); };
     if (i === current && view === 'chapter') b.classList.add('active');
     $('chapterList').append(b);
@@ -385,6 +388,7 @@ function renderChapter() {
       wrap.className = 'quiz-q';
       const qt = seg('div', `${String(qi + 1).padStart(2, '0')} ${q.q}`, 'qtext');
       if (q.image) qt.append(imageTag());
+      if (q.noKey) qt.append(noKeyTag());
       if (q.box) { const b = document.createElement('div'); b.className = 'qbox'; b.textContent = q.box; qt.append(b); }
       // Each 보기 line ends with a stop so the voice pauses between lines.
       const spokenBox = q.box ? ` ${say.box} ${q.box.split('\n').map(l => endStop(l.replace(/^\s*•\s*/, '').trim())).join(' ')}` : '';
@@ -427,7 +431,9 @@ function renderChapter() {
   if (isSectionQuiz(ch)) {
     const sub = document.createElement('div');
     sub.className = 'squiz-sub';
-    sub.textContent = `${ch.source || say.sectionSub} · ${ch.quiz?.length || 0}문제`;
+    const guessed = (ch.quiz || []).filter(q => q.noKey).length;
+    sub.textContent = `${ch.source || say.sectionSub} · ${ch.quiz?.length || 0}문제`
+      + (ch.noKey ? ` · no answer key: ${guessed} answers marked "Not from key" were worked out, not official` : '');
     box.append(sub);
     renderQuiz(box, ch.quiz || [], 'squiz', false);
   }
@@ -548,6 +554,13 @@ function resetQuizzes() {
 }
 
 // "[Image]": the book has a picture here (described in the 보기 box instead).
+// "Not from key": the answer was worked out because the test came without an answer key.
+function noKeyTag(text = 'Not from key') {
+  const t = document.createElement('span');
+  t.className = 'nokey-tag';
+  t.textContent = text;
+  return t;
+}
 function imageTag() {
   const t = document.createElement('span');
   t.className = 'img-tag';
@@ -712,6 +725,7 @@ function renderGeneral() {
     if (q.type === 'mc') {
       const qt = el('div', 'qtext', q.q);
       if (q.image) qt.append(imageTag());
+      if (q.noKey) qt.append(noKeyTag());
       if (q.box) qt.append(el('div', 'qbox', q.box));
       card.append(qt);
       const ol = el('ol', 'choices');
