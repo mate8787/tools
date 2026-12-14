@@ -22,7 +22,7 @@
 // and quiz; put it right after the section's last chapter. It takes no chapter number.
 // A test quiz (a sample exam) is a section quiz with test: true, a title, a source
 // (shown under the title) and no part; test quizzes go at the end, under "Test Quizzes".
-// noKey: true on a test = it came without an answer key (marked "No key" in the menu);
+// noKey: true on a test = it came without an answer key (say so in its title);
 // noKey: true on a question = its answer was worked out, not taken from a key.
 
 window.CHAPTERS = [
@@ -2868,7 +2868,7 @@ window.CHAPTERS = [
     // 사회통합프로그램(KIIP) 귀화용 종합평가(KINAT) 객관식 필기시험 견본, questions 1–36
     type: "sectionQuiz",
     test: true,
-    title: "Test Quiz 1",
+    title: "KIIP Test 1",
     source: "귀화용 종합평가 견본",
     quiz: [
       {
@@ -3072,11 +3072,11 @@ window.CHAPTERS = [
   },
   {
     // 사회통합프로그램(KIIP) 귀화용 종합평가(KINAT) 객관식 필기시험 샘플문항 (second sample, no answer key), questions 1–36.
-    // Q27 and Q36 match Test Quiz 1 (answers from its key); the rest were worked out (noKey).
+    // Q27 and Q36 match KIIP Test 1 (answers from its key); the rest were worked out (noKey).
     type: "sectionQuiz",
     test: true,
     noKey: true,
-    title: "Test Quiz 2",
+    title: "KIIP Test 2 (AI answers)",
     source: "귀화용 종합평가 견본 2",
     quiz: [
       {

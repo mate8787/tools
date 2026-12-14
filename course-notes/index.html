@@ -305,7 +305,6 @@ function renderList() {
     b.innerHTML = `<span class="num">${isSectionQuiz(ch) ? '★' : chapterNum(i)}</span>`;
     if (isSectionQuiz(ch)) b.classList.add('squiz-item');
     b.append(ch.title);
-    if (ch.noKey) b.append(noKeyTag('No key'));
     b.onclick = () => { closeMenu(); selectChapter(i); };
     if (i === current && view === 'chapter') b.classList.add('active');
     $('chapterList').append(b);
