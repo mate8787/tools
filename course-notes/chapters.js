@@ -3076,7 +3076,7 @@ window.CHAPTERS = [
     type: "sectionQuiz",
     test: true,
     noKey: true,
-    title: "KIIP Test 2 (AI answers)",
+    title: "KIIP Test 2 (No key)",
     source: "귀화용 종합평가 견본 2",
     quiz: [
       {
