@@ -148,6 +148,18 @@
   /* Section quiz (단원 종합 평가) page and its entry in the chapter list */
   .squiz-sub { font-size: 13px; color: var(--quiz); margin: -0.5rem 0 0.5rem; }
   .chapters button.squiz-item .num { color: var(--quiz); }
+  /* All chapters on one page: each chapter is a block, with a divider between them */
+  .ch-block { scroll-margin-top: 1rem; }
+  .ch-block + .ch-block { margin-top: 2.5rem; padding-top: 2rem; border-top: 2px solid var(--border); }
+  /* A section quiz sits at the end of its section as a button that opens it in place */
+  details.squiz-block > summary { list-style: none; cursor: pointer; padding: 12px 16px; border: 1px solid var(--quiz-dim); border-radius: 10px;
+                                  color: var(--quiz); font-weight: 600; font-size: 16px; background: var(--panel-alt); }
+  details.squiz-block > summary::-webkit-details-marker { display: none; }
+  details.squiz-block > summary:hover { border-color: var(--quiz); }
+  details.squiz-block > summary small { font-weight: 400; font-size: 13px; color: var(--muted); margin-left: 8px; }
+  details.squiz-block > summary::after { content: '열기 ▾'; float: right; font-size: 13px; font-weight: 400; color: var(--muted); }
+  details.squiz-block[open] > summary { margin-bottom: 1rem; border-color: var(--quiz); }
+  details.squiz-block[open] > summary::after { content: '닫기 ▴'; }
   button.ctl[hidden] { display: none; }
   /* "Not from key": the test had no answer key, so this answer was worked out, not official */
   .nokey-tag { font-size: 12px; font-weight: 600; color: #e8a33d; border: 1px solid #e8a33d88; border-radius: 4px; padding: 0 5px; margin-left: 6px; white-space: nowrap; }
@@ -201,6 +213,7 @@
             transform: translateX(-105%); transition: transform 0.2s ease; }
     body.menu-open .side { transform: none; }
     body.menu-open .scrim { display: block; position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,0.5); }
+    .ch-block { scroll-margin-top: 68px; }       /* clear the sticky top bar */
     .chapters { flex: none; overflow: visible; }  /* full height, so the buttons sit below the list */
     .chapters button { padding: 8px 10px; font-size: 14.5px; }
     .chapters .part { padding: 8px 10px 4px; }
@@ -250,7 +263,7 @@
       <div id="summary"></div>
       <div id="general" hidden></div>
       <div id="appendix" hidden></div>
-      <div class="hint">Summary reads only 주요 내용정리. Summary + Quiz reads 주요 내용정리, then the 탐구활동 questions with their answers. All reads everything except 이야기 나누기 and 주요 용어 (those are never read). Good to know reads only 알아두면 좋아요. Summary and Summary + Quiz also read each Section Quiz (questions and answers only). Each keeps going through all the following chapters until the end. Click any line to start from there. Space = play/pause.</div>
+      <div class="hint">Summary reads only 주요 내용정리. Summary + Quiz reads 주요 내용정리, then the 탐구활동 questions with their answers. All reads everything except 이야기 나누기 and 주요 용어 (those are never read). Good to know reads only 알아두면 좋아요. Summary and Summary + Quiz also read each Section Quiz (questions and answers only). Each keeps going through all the following chapters until the end. All chapters are on one page: scroll through them, and the menu follows. Click any line to start from there. Space = play/pause.</div>
     </main>
   </div>
 </div>
@@ -263,7 +276,9 @@ const $ = id => document.getElementById(id);
 const synth = window.speechSynthesis;
 
 let current = 0;      // chapter index
-let segments = [];    // [{el, text, kind, intro?}] in reading order for the current chapter
+let segments = [];    // [{el, text, kind, ci, intro?}] in reading order for everything on the page
+let flowShown = false; // true: the page shows every chapter (and section quiz) in one scroll;
+                      // false: it shows a single test quiz
 let pos = 0;          // segment being read
 let playing = false;
 let mode = 'all';     // 'all' = everything; 'summary' = 주요 내용정리; 'quiz' = 주요 내용정리 + 탐구활동;
@@ -277,7 +292,7 @@ const inBody = s => mode === 'all' ? s.kind !== 'title' && s.kind !== 'squiz'
                   : mode === 'quiz' ? ['review', 'quizTitle', 'quiz', 'squiz'].includes(s.kind)
                   : mode === 'section' ? s.kind === 'squiz'
                   : s.kind === 'tip';
-const inMode = s => s.kind === 'title' ? segments.some(inBody) : inBody(s);
+const inMode = s => s.kind === 'title' ? segments.some(x => x.ci === s.ci && inBody(x)) : inBody(s);
 let voices = [];
 
 /* ---- Chapter list & rendering ---- */
@@ -287,6 +302,8 @@ const partLabel = ch => ch.part ? `제${partNames.indexOf(ch.part) + 1}편 ${ch.
 // A section quiz (단원 종합 평가) sits after its section's chapters and takes no chapter number.
 // A test quiz (test: true) is a section quiz from a sample exam, listed under "Test Quizzes".
 const isSectionQuiz = ch => ch?.type === 'sectionQuiz';
+// Chapters and section quizzes share one scrolling page; test quizzes open on their own.
+const inFlow = ch => !!ch && !ch.test;
 const chapterNum = i => chapters.slice(0, i + 1).filter(c => !isSectionQuiz(c)).length;
 
 function renderList() {
@@ -305,14 +322,32 @@ function renderList() {
     b.innerHTML = `<span class="num">${isSectionQuiz(ch) ? '★' : chapterNum(i)}</span>`;
     if (isSectionQuiz(ch)) b.classList.add('squiz-item');
     b.append(ch.title);
+    b.dataset.ci = i;
     b.onclick = () => { closeMenu(); selectChapter(i); };
-    if (i === current && view === 'chapter') b.classList.add('active');
     $('chapterList').append(b);
   });
-  // Phone top bar: which page you're on (the menu itself is hidden there).
+  markActive();
+}
+
+// Highlight the chapter you're on in the menu (and keep it in view there),
+// and name it in the phone top bar.
+function markActive() {
+  let active = null;
+  $('chapterList').querySelectorAll('button').forEach(b => {
+    const on = view === 'chapter' && +b.dataset.ci === current;
+    b.classList.toggle('active', on);
+    if (on) active = b;
+  });
   const ch = chapters[current];
   $('where').textContent = view === 'general' ? 'General Quiz' : view === 'appendix' ? 'Appendix'
     : ch ? `${isSectionQuiz(ch) ? '★' : chapterNum(current) + '.'} ${ch.title}` : '';
+  // Scroll only the menu itself (never the page): the list on wide screens, the drawer on phones.
+  if (active) {
+    const box = getComputedStyle($('chapterList')).overflowY === 'auto' ? $('chapterList') : document.querySelector('.side');
+    const b = active.getBoundingClientRect(), c = box.getBoundingClientRect();
+    if (b.top < c.top + 8) box.scrollTop -= c.top + 8 - b.top + 40;
+    else if (b.bottom > c.bottom - 8) box.scrollTop += b.bottom - (c.bottom - 8) + 40;
+  }
 }
 
 function seg(tag, text, cls) {
@@ -322,12 +357,48 @@ function seg(tag, text, cls) {
   return el;
 }
 
+// The page: every chapter in order, each section ending with its section quiz
+// (a button that opens it in place); or, for a test quiz, just that test.
 function renderChapter() {
-  const box = $('summary');
-  box.innerHTML = '';
+  const page = $('summary');
+  page.innerHTML = '';
   segments = [];
-  const ch = chapters[current];
-  if (!ch) { box.innerHTML = '<p class="empty">No chapters yet.</p>'; return; }
+  if (!chapters[current]) { page.innerHTML = '<p class="empty">No chapters yet.</p>'; return; }
+  flowShown = inFlow(chapters[current]);
+  const list = flowShown ? chapters.map((_, i) => i).filter(i => inFlow(chapters[i])) : [current];
+  list.forEach(ci => renderEntry(ci, page));
+
+  // Click a line to listen from there (choices and answers are for the quiz instead).
+  segments.forEach((s, i) => {
+    if (s.el.classList.contains('noplay')) return;
+    s.el.onclick = () => {
+      if (!inMode(s)) mode = s.kind?.startsWith('quiz') ? 'quiz' : s.kind === 'squiz' ? 'section' : 'all';
+      pos = i; play();
+    };
+  });
+  updateProgress();
+  updateButtons();
+}
+
+function renderEntry(ci, page) {
+  const ch = chapters[ci];
+  // Each entry is its own block (id ch-<index>) so the menu can jump to it and follow the scroll.
+  // In the flow a section quiz is a collapsed box: a button at the end of its section.
+  const inBox = flowShown && isSectionQuiz(ch);
+  const block = document.createElement(inBox ? 'details' : 'section');
+  block.className = inBox ? 'ch-block squiz-block' : 'ch-block';
+  block.id = `ch-${ci}`;
+  block.dataset.ci = ci;
+  if (inBox) {
+    const sum = document.createElement('summary');
+    sum.append(`★ ${ch.title}`);
+    const small = document.createElement('small');
+    small.textContent = `단원 종합 평가 · ${ch.quiz?.length || 0}문제`;
+    sum.append(small);
+    block.append(sum);
+  }
+  page.append(block);
+  const box = block;
 
   // Words added to the spoken text, in the chapter's language.
   const ko = (ch.lang || 'ko').toLowerCase().startsWith('ko');
@@ -349,7 +420,7 @@ function renderChapter() {
   const endStop = t => /[.?!]$/.test(t) ? t : t + '.';
   const spokenHeading = h => endStop(h.replace(/^\d+\s+/, ''));
 
-  const add = (el, spoken, kind) => { el.dataset.i = segments.length; segments.push({ el, text: spoken || el.textContent, kind }); return el; };
+  const add = (el, spoken, kind) => { el.dataset.i = segments.length; segments.push({ el, text: spoken || el.textContent, kind, ci }); return el; };
   const heading = (t) => { const h = document.createElement('h3'); h.textContent = t; box.append(h); };
   // kind null = shown but never read; lead = spoken before the first point.
   const points = (list, parent = box, kind = 'body', lead = '') => {
@@ -363,7 +434,7 @@ function renderChapter() {
   };
 
   // The title is read with an intro naming the mode, e.g. "챕터 1, …, 전체 내용 듣기."
-  if (ch.part) {
+  if (ch.part && !inBox) {
     const p = document.createElement('div');
     p.className = 'part-label';
     p.textContent = partLabel(ch);
@@ -371,10 +442,10 @@ function renderChapter() {
   }
   box.append(add(seg('h2', ch.title), '', 'title'));
   // A section quiz is introduced the same way in every mode: "섹션 1 퀴즈 내용 듣기."
-  segments[0].intro = Object.fromEntries(Object.entries(say.intro).map(([m, words]) => [m,
+  segments.at(-1).intro = Object.fromEntries(Object.entries(say.intro).map(([m, words]) => [m,
     ch.test ? `${ch.title}.`
     : isSectionQuiz(ch) ? `${say.section(partNames.indexOf(ch.part) + 1)}.`
-                      : `${say.chapter(chapterNum(current))} ${ch.title}, ${words}.`]));
+                      : `${say.chapter(chapterNum(ci))} ${ch.title}, ${words}.`]));
 
   // Quiz questions with clickable choices (pick one, or "정답 보기", to see the answer).
   // Read aloud: the question (and its 보기), the choices if readChoices, then the answer.
@@ -490,7 +561,7 @@ function renderChapter() {
   // when read aloud, each question is followed by its choices and the answer.
   if (ch.quiz?.length && !isSectionQuiz(ch)) {
     const d = collapsed(`탐구활동 (${ch.quiz.length}문제)`, 'quiz');
-    const n = chapterNum(current);
+    const n = chapterNum(ci);
     d.append(add(seg('h4', say.quiz(n), 'quiz-title'), `${say.quiz(n)}.`, 'quizTitle'));
     renderQuiz(d, ch.quiz, 'quiz', true);
   }
@@ -520,16 +591,6 @@ function renderChapter() {
     points(s.points || [], collapsed(s.heading), null);
   });
 
-  // Click a line to listen from there (choices and answers are for the quiz instead).
-  segments.forEach((s, i) => {
-    if (s.el.classList.contains('noplay')) return;
-    s.el.onclick = () => {
-      if (!inMode(s)) mode = s.kind?.startsWith('quiz') ? 'quiz' : s.kind === 'squiz' ? 'section' : 'all';
-      pos = i; play();
-    };
-  });
-  updateProgress();
-  updateButtons();
 }
 
 /* ---- Quiz progress: { chapterTitle: { questionIndex: pickedChoice, or -1 = just looked } } ---- */
@@ -549,7 +610,10 @@ function resetQuizzes() {
   if (!confirm('Reset all quizzes? Your answers in every chapter quiz and section quiz will be cleared.')) return;
   try { localStorage.removeItem(QUIZ_KEY); } catch {}
   stop();
+  const y = window.scrollY, open = [...document.querySelectorAll('details[open]')].map(d => d.id).filter(Boolean);
   renderChapter();
+  open.forEach(id => $(id)?.setAttribute('open', ''));
+  window.scrollTo(0, y);
 }
 
 // "[Image]": the book has a picture here (described in the 보기 box instead).
@@ -813,12 +877,41 @@ function selectChapter(i) {
   if (view !== 'chapter') setView('chapter');
   stop();
   current = i;
-  pos = 0;
-  try { localStorage.setItem('courseNotes.chapter', i); } catch {}
-  renderList();
-  renderChapter();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  try { localStorage.setItem('courseNotes.chapter', i); localStorage.setItem('courseNotes.offset', 0); } catch {}
+  // Within the flow just scroll there; a test quiz (or coming back from one) redraws the page.
+  if (!(flowShown && inFlow(chapters[i]) && $(`ch-${i}`))) renderChapter();
+  markActive();
+  const b = $(`ch-${i}`);
+  if (flowShown && b) {
+    if (b.tagName === 'DETAILS') b.open = true;
+    b.scrollIntoView({ block: 'start' });
+  } else window.scrollTo(0, 0);
 }
+
+// Follow the scroll: the chapter whose block crosses the upper third of the screen
+// is the current one (menu highlight, top bar, voice language, where you come back to).
+function followScroll() {
+  if (view !== 'chapter' || !flowShown) return;
+  const line = window.innerHeight * 0.3;
+  let found = null;
+  for (const b of $('summary').querySelectorAll('.ch-block')) {
+    if (b.getBoundingClientRect().top <= line) found = b; else break;
+  }
+  found ||= $('summary').querySelector('.ch-block');
+  if (!found) return;
+  const ci = +found.dataset.ci;
+  try {
+    localStorage.setItem('courseNotes.chapter', ci);
+    localStorage.setItem('courseNotes.offset', Math.round(-found.getBoundingClientRect().top));
+  } catch {}
+  if (ci !== current) { current = ci; markActive(); }
+}
+let scrollTick = false;
+window.addEventListener('scroll', () => {
+  if (scrollTick) return;
+  scrollTick = true;
+  requestAnimationFrame(() => { scrollTick = false; followScroll(); });
+}, { passive: true });
 
 /* ---- Speech ---- */
 function loadVoices() {
@@ -838,7 +931,7 @@ function loadVoices() {
 function pickVoice() {
   const name = $('voice').value;
   if (name) return voices.find(v => v.name === name);
-  const lang = (chapters[current]?.lang || 'ko-KR').toLowerCase();
+  const lang = (chapters[segments[pos]?.ci ?? current]?.lang || 'ko-KR').toLowerCase();
   return voices.find(v => v.lang.toLowerCase() === lang)
       || voices.find(v => v.lang.toLowerCase().startsWith(lang.slice(0, 2)));
 }
@@ -855,21 +948,14 @@ function highlight() {
 
 function speakCurrent() {
   if (!playing) return;
-  for (;;) {
-    while (pos < segments.length && !inMode(segments[pos])) pos++;
-    if (pos < segments.length) break;
-    // Finished this chapter: roll on to the next one (same mode), if any.
-    // Chapters with nothing to read in this mode are skipped entirely.
-    if (current < chapters.length - 1) {
-      current++; pos = 0; renderList(); renderChapter();
-      try { localStorage.setItem('courseNotes.chapter', current); } catch {}
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else { stop(); return; }
-  }
+  // Every chapter is on the page, so reading simply runs on to the end of it.
+  while (pos < segments.length && !inMode(segments[pos])) pos++;
+  if (pos >= segments.length) { stop(); return; }
   const s = segments[pos];
+  const lang = chapters[s.ci]?.lang;
   const u = new SpeechSynthesisUtterance(s.intro ? s.intro[mode] : s.text);
   const v = pickVoice();
-  if (v) { u.voice = v; u.lang = v.lang; } else if (chapters[current]?.lang) u.lang = chapters[current].lang;
+  if (v) { u.voice = v; u.lang = v.lang; } else if (lang) u.lang = lang;
   u.rate = parseFloat($('rate').value);
   u.onend = () => { if (u._cancelled) return; pos++; speakCurrent(); };
   u.onerror = () => { if (!u._cancelled) { pos++; speakCurrent(); } };
@@ -915,9 +1001,9 @@ const modeButtons = { summary: ['summaryBtn', '▶ Summary'], quiz: ['quizBtn', 
                       section: ['sectionBtn', '▶ Section Quiz'] };
 
 function updateButtons() {
-  // A section quiz page shows only its own button; chapter pages show the rest.
+  // A test quiz page shows only the quiz button; the chapter page shows the rest.
   // The button of whatever is playing stays visible so it can still be paused.
-  const onSectionQuiz = isSectionQuiz(chapters[current]);
+  const onSectionQuiz = !flowShown;
   for (const [m, [id, label]] of Object.entries(modeButtons)) {
     $(id).textContent = m !== mode ? label : playing ? '❚❚ Pause' : pos > 0 ? '▶ Resume' : label;
     const active = m === mode && (playing || pos > 0);
@@ -950,7 +1036,7 @@ $('generalQuizBtn').onclick = () => { closeMenu(); openGeneral(); };
 $('appendixBtn').onclick = () => { closeMenu(); openAppendix(-1); };
 // Phone menu: ☰ opens it; picking something, tapping outside or Esc closes it.
 function closeMenu() { document.body.classList.remove('menu-open'); }
-$('menuBtn').onclick = () => document.body.classList.toggle('menu-open');
+$('menuBtn').onclick = () => { document.body.classList.toggle('menu-open'); markActive(); };
 $('scrim').onclick = closeMenu;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 $('rate').onchange = () => { if (playing) play(); };
@@ -975,9 +1061,19 @@ try {
   const saved = parseInt(localStorage.getItem('courseNotes.chapter'), 10);
   if (saved >= 0 && saved < chapters.length) current = saved;
 } catch {}
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 renderList();
 renderChapter();
 updateButtons();
+if (flowShown) {
+  const b = $(`ch-${current}`);
+  if (b) {
+    let off = 0;
+    try { off = parseInt(localStorage.getItem('courseNotes.offset'), 10) || 0; } catch {}
+    if (b.tagName === 'DETAILS' && off > 0) b.open = true;
+    window.scrollTo(0, b.getBoundingClientRect().top + window.scrollY + Math.max(off, 0));
+  }
+}
 try {
   const v = localStorage.getItem('courseNotes.view');
   if (v === 'general') openGeneral();
