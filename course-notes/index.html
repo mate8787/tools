@@ -199,7 +199,7 @@
             transform: translateX(-105%); transition: transform 0.2s ease; }
     body.menu-open .side { transform: none; }
     body.menu-open .scrim { display: block; position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,0.5); }
-    .chapters { overflow: visible; }
+    .chapters { flex: none; overflow: visible; }  /* full height, so the buttons sit below the list */
     .chapters button { padding: 8px 10px; font-size: 14.5px; }
     .chapters .part { padding: 8px 10px 4px; }
     select { max-width: 160px; }
