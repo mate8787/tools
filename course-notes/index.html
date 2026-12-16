@@ -145,6 +145,7 @@
   ol.choices li.wrong { background: var(--bad-bg); color: var(--bad); }
   .answer { display: inline-block; margin-top: 4px; font-size: 13px; color: var(--quiz); cursor: pointer; border: 1px dashed var(--quiz-dim); border-radius: 6px; padding: 3px 10px; margin-left: 0; }
   .answer.shown { border-style: solid; font-weight: 600; cursor: default; }
+  .answer[hidden], .gq-scorebox[hidden] { display: none; }
   /* Section quiz (단원 종합 평가) page and its entry in the chapter list */
   .squiz-sub { font-size: 13px; color: var(--quiz); margin: -0.5rem 0 0.5rem; }
   .chapters button.squiz-item .num { color: var(--quiz); }
@@ -192,6 +193,14 @@
   .gq-scorebox { padding: 10px 14px; border: 1px solid var(--quiz-dim); border-radius: 8px; margin-bottom: 1rem; }
   .gq-score { font-size: 17px; font-weight: 600; }
   .gq-score small { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 8px; }
+  /* KIIP tests: your pick is only marked until you press Check answers */
+  .quiz-q ol.choices li.picked { background: var(--hl); box-shadow: inset 0 0 0 1px var(--accent-dim); }
+  .test-done ol.choices li { cursor: default; }
+  .test-done ol.choices li:hover { background: none; }
+  .test-done ol.choices li.correct { background: var(--ok-bg); }
+  .test-done ol.choices li.wrong { background: var(--bad-bg); }
+  .test-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+  .test-scorebox { margin: 0.5rem 0 1rem; }
   .gq-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 0.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
   .hint { font-size: 13px; color: var(--muted); margin-top: 1.5rem; }
   .empty { color: var(--muted); }
@@ -453,6 +462,11 @@ function renderEntry(ci, page) {
   const renderQuiz = (parent, list, kind, readChoices) => {
     const marks = '①②③④⑤';
     const saved = loadQuizzes()[ch.title] || {};
+    // KIIP tests work like an exam: picks are only marked, and nothing shows
+    // right or wrong until Check answers at the bottom. Saved: { picks: {qi: ci}, checked }
+    const asTest = !!ch.test;
+    const test = asTest ? loadTest(ch.title) : null;
+    const items = [];
     list.forEach((q, qi) => {
       const wrap = document.createElement('div');
       wrap.className = 'quiz-q';
@@ -470,6 +484,13 @@ function renderEntry(ci, page) {
         const li = document.createElement('li');
         li.textContent = `${marks[ci]} ${c}`;
         li.addEventListener('click', () => {
+          if (asTest) {
+            if (test.checked) return;
+            [...ol.children].forEach((x, k) => x.classList.toggle('picked', k === ci));
+            test.picks[qi] = ci;
+            saveTest(ch.title, test);
+            return;
+          }
           if (ci !== q.answer - 1) li.classList.add('wrong');
           reveal();
           saveQuizPick(ch.title, qi, ci);
@@ -486,8 +507,15 @@ function renderEntry(ci, page) {
         ans.classList.add('shown');
         ol.children[q.answer - 1].classList.add('correct');
       };
-      ans.addEventListener('click', () => { reveal(); saveQuizPick(ch.title, qi, -1); });
       wrap.append(add(ans, `${say.answer(q.answer)} ${endStop(right)}`, kind));
+      if (asTest) {                                        // the answer stays hidden until checked
+        ans.hidden = true;
+        if (qi in test.picks) ol.children[test.picks[qi]]?.classList.add('picked');
+        items.push({ q, qi, ol, ans, reveal });
+        parent.append(wrap);
+        return;
+      }
+      ans.addEventListener('click', () => { reveal(); saveQuizPick(ch.title, qi, -1); });
       segments.at(-1).reveal = reveal;
       if (qi in saved) {                                   // restore an earlier pick
         if (saved[qi] >= 0 && saved[qi] !== q.answer - 1) ol.children[saved[qi]]?.classList.add('wrong');
@@ -495,6 +523,7 @@ function renderEntry(ci, page) {
       }
       parent.append(wrap);
     });
+    if (asTest) renderTestControls(parent, ch, test, items);
   };
 
   // Section quiz page: questions and answers only (choices are shown, not read).
@@ -606,9 +635,94 @@ function saveQuizPick(title, qi, pick) {
   mine[qi] = pick;
   try { localStorage.setItem(QUIZ_KEY, JSON.stringify(all)); } catch {}
 }
+/* ---- KIIP tests: { testTitle: { picks: { questionIndex: choice }, checked } } ---- */
+const TEST_KEY = 'courseNotes.tests';
+function loadTest(title) {
+  let all = {};
+  try { all = JSON.parse(localStorage.getItem(TEST_KEY)) || {}; } catch {}
+  const t = all[title] || {};
+  return { picks: t.picks || {}, checked: !!t.checked };
+}
+function saveTest(title, t) {
+  let all = {};
+  try { all = JSON.parse(localStorage.getItem(TEST_KEY)) || {}; } catch {}
+  all[title] = t;
+  try { localStorage.setItem(TEST_KEY, JSON.stringify(all)); } catch {}
+}
+
+// Score at the top, Check answers / Try again at the bottom.
+// Checking marks every right answer green and every wrong pick red.
+function renderTestControls(parent, ch, test, items) {
+  const marks = '①②③④⑤';
+  const scoreTop = document.createElement('div');
+  const scoreBottom = document.createElement('div');
+  scoreTop.className = scoreBottom.className = 'gq-scorebox test-scorebox';
+  parent.querySelector('.quiz-q')?.before(scoreTop);
+  const actions = document.createElement('div');
+  actions.className = 'test-actions';
+  const btn = document.createElement('button');
+  btn.className = 'ctl primary quiz-btn';
+  const note = document.createElement('span');
+  note.className = 'gq-sub';
+  note.style.margin = '0';
+  actions.append(btn, note);
+  parent.append(scoreBottom, actions);
+
+  const show = () => {
+    const answered = items.filter(it => it.qi in test.picks).length;
+    const right = items.filter(it => test.picks[it.qi] === it.q.answer - 1).length;
+    parent.classList.toggle('test-done', test.checked);
+    items.forEach(it => {
+      [...it.ol.children].forEach(li => li.classList.remove('correct', 'wrong'));
+      it.ans.hidden = !test.checked;
+      if (!test.checked) return;
+      it.reveal();
+      const p = test.picks[it.qi];
+      if (p === undefined) it.ans.textContent += ' · 답 안 함';
+      else if (p !== it.q.answer - 1) it.ol.children[p].classList.add('wrong');
+    });
+    [scoreTop, scoreBottom].forEach(box => {
+      box.hidden = !test.checked;
+      box.innerHTML = '';
+      const line = document.createElement('div');
+      line.className = 'gq-score';
+      line.textContent = `점수: ${right} / ${items.length}`;
+      const small = document.createElement('small');
+      small.textContent = `${items.length ? Math.round(right / items.length * 100) : 0}%`
+        + (answered < items.length ? ` · ${items.length - answered}문제 답 안 함` : '');
+      line.append(small);
+      box.append(line);
+    });
+    btn.textContent = test.checked ? '↺ Try again' : '✓ Check answers';
+    note.textContent = test.checked ? '' : `${answered} / ${items.length} answered`;
+  };
+  // Picking updates the "answered" count.
+  parent.addEventListener('click', e => { if (e.target.closest('ol.choices li') && !test.checked) show(); });
+  btn.onclick = () => {
+    if (test.checked) {
+      if (!confirm('Clear your answers and start this test again?')) return;
+      test.picks = {};
+      test.checked = false;
+      items.forEach(it => [...it.ol.children].forEach(li => li.classList.remove('picked')));
+      items.forEach(it => { it.ans.classList.remove('shown'); });
+      saveTest(ch.title, test);
+      show();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const left = items.length - Object.keys(test.picks).length;
+    if (left && !confirm(`${left} question(s) not answered yet. Check anyway?`)) return;
+    test.checked = true;
+    saveTest(ch.title, test);
+    show();
+    scoreTop.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
+  show();
+}
+
 function resetQuizzes() {
-  if (!confirm('Reset all quizzes? Your answers in every chapter quiz and section quiz will be cleared.')) return;
-  try { localStorage.removeItem(QUIZ_KEY); } catch {}
+  if (!confirm('Reset all quizzes? Your answers in every chapter quiz, section quiz and KIIP test will be cleared.')) return;
+  try { localStorage.removeItem(QUIZ_KEY); localStorage.removeItem(TEST_KEY); } catch {}
   stop();
   const y = window.scrollY, open = [...document.querySelectorAll('details[open]')].map(d => d.id).filter(Boolean);
   renderChapter();
