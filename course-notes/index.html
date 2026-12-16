@@ -63,6 +63,14 @@
                            background: var(--panel); border: 2px solid var(--accent); }
   .tl-date { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .tl-event { font-weight: 500; }
+  .qa-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin: 0 0 14px; }
+  .qa-topic { display: inline-block; font-size: 12px; color: var(--accent); background: var(--accent-dim); border-radius: 999px; padding: 1px 10px; margin-bottom: 6px; }
+  h3.qa-q { font-size: 16.5px; margin: 2px 0 10px; line-height: 1.5; }
+  .qa-lines { white-space: pre-line; font-weight: 600; line-height: 1.9; border-left: 3px solid var(--accent); padding: 4px 0 4px 12px; margin-bottom: 12px; }
+  .qa-label { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 0.03em; margin: 10px 0 4px; }
+  .qa-answer p { margin: 0; line-height: 1.75; }
+  ul.qa-points { margin: 0; padding-left: 1.2em; }
+  ul.qa-points li { margin-bottom: 4px; line-height: 1.6; }
   .chapters button {
     display: block; width: 100%; text-align: left; padding: 4px 10px; border-radius: 6px;
     background: none; border: 1px solid transparent; color: var(--text); font: inherit; font-size: 13.5px; line-height: 1.35; cursor: pointer;
@@ -854,6 +862,24 @@ function renderAppendix(i) {
     a.points.forEach(p => ul.append(el('li', '', p)));
     box.append(ul);
   }
+  (a.qa || []).forEach((c, k) => {
+    const card = el('div', 'qa-card');
+    if (c.topic) card.append(el('div', 'qa-topic', c.topic));
+    card.append(el('h3', 'qa-q', `${k + 1}. ${c.q}`));
+    if (c.lines) card.append(el('div', 'qa-lines', c.lines));
+    if (c.answer) {
+      const ans = el('div', 'qa-answer');
+      ans.append(el('div', 'qa-label', '예시 답변'), el('p', '', c.answer));
+      card.append(ans);
+    }
+    if (c.points?.length) {
+      card.append(el('div', 'qa-label', '핵심 정리'));
+      const ul = el('ul', 'qa-points');
+      c.points.forEach(p => ul.append(el('li', '', p)));
+      card.append(ul);
+    }
+    box.append(card);
+  });
 }
 
 function renderGeneral() {
